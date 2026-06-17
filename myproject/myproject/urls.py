@@ -1,0 +1,37 @@
+"""
+URL configuration for myproject project.
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/5.2/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+from django.contrib import admin
+from django.urls import path
+from app import views
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+        path('', views.login_view, name='login'),
+    path('logout/', views.logout_view, name='logout'),
+    
+    # Товары
+    path('products/', views.product_list, name='product_list'),
+    path('product/create/', views.product_create, name='product_create'),
+    path('product/<int:pk>/edit/', views.product_edit, name='product_edit'),
+    path('product/<int:pk>/delete/', views.product_delete, name='product_delete'),
+    
+    # Заказы
+    path('orders/', views.order_list, name='order_list'),
+    path('order/create/', views.order_create, name='order_create'),
+    path('order/<int:pk>/edit/', views.order_edit, name='order_edit'),
+    path('order/<int:pk>/delete/', views.order_delete, name='order_delete')
+]

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Список товаров</title>
+    <style>
+        /* ===== ОБЩИЕ СТИЛИ ===== */
+        body {
+            font-family: Arial, sans-serif;
+            background: #FFFFFF;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* ===== ШАПКА ===== */
+        .header {
+            background: #F5DEB3;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .header-left img {
+            height: 50px;
+            width: auto;
+        }
+        .header-left h1 {
+            font-size: 24px;
+            margin: 0;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .user-fio {
+            font-weight: bold;
+            background: #DEB887;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+        .btn-logout {
+            background: none;
+            border: 1px solid #000;
+            padding: 6px 18px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+        .btn-logout:hover {
+            background: #DEB887;
+            border-color: #DEB887;
+        }
+
+        /* ===== ПАНЕЛЬ УПРАВЛЕНИЯ ===== */
+        .toolbar {
+            background: #F5DEB3;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+        .toolbar input, .toolbar select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #aaa;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+        .toolbar .btn {
+            background: #DEB887;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: Arial, sans-serif;
+            text-decoration: none;
+            color: #000;
+            display: inline-block;
+        }
+        .toolbar .btn:hover {
+            opacity: 0.8;
+        }
+
+        /* ===== ТАБЛИЦА ===== */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            background: #F5DEB3;
+            padding: 10px 8px;
+            border: 1px solid #ddd;
+            text-align: left;
+            cursor: pointer;
+            user-select: none;
+        }
+        th:hover {
+            background: #DEB887;
+        }
+        td {
+            padding: 10px 8px;
+            border: 1px solid #ddd;
+            vertical-align: middle;
+        }
+
+        /* ===== ПОДСВЕТКА СТРОК (по заданию) ===== */
+        .row-discount { background: #23E1EF !important; }   /* скидка > 25% */
+        .row-outofstock { background: #D3D3D3 !important; } /* нет на складе */
+
+        /* ===== ЦЕНА ===== */
+        .old-price {
+            text-decoration: line-through;
+            color: red;
+            margin-right: 6px;
+        }
+        .new-price {
+            color: black;
+            font-weight: bold;
+        }
+
+        /* ===== ФОТО ===== */
+        .product-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: #f0f0f0;
+        }
+
+        /* ===== ДЕЙСТВИЯ ===== */
+        .actions a {
+            margin-right: 6px;
+            text-decoration: none;
+            font-size: 18px;
+        }
+        .actions a:hover {
+            opacity: 0.7;
+        }
+
+        /* ===== СООБЩЕНИЯ ===== */
+        .messages {
+            padding: 12px;
+            background: #f8d7da;
+            color: #721c24;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .messages.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ===== ШАПКА ===== -->
+    <div class="header">
+        <div class="header-left">
+            {% load static %}
+            <img src="{% static 'app/images/logo.png' %}" alt="Логотип">
+            <h1>Книжный магазин</h1>
+        </div>
+        <div class="header-right">
+            {% if user.is_authenticated %}
+                <span class="user-fio">{{ user.fio|default:user.username }}</span>
+                <a href="{% url 'logout' %}" class="btn-logout">Выйти</a>
+            {% else %}
+                <span class="user-fio">Гость</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ===== СООБЩЕНИЯ ===== -->
+    {% if messages %}
+        <div class="messages show">
+            {% for msg in messages %}
+                {{ msg }}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- ===== ПАНЕЛЬ УПРАВЛЕНИЯ (только для авторизованных) ===== -->
+    {% if user.is_authenticated %}
+    <div class="toolbar">
+        <!-- Поиск -->
+        <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="q" placeholder="Поиск по всем полям..." value="{{ q|default:'' }}">
+
+            <!-- Фильтр по скидке -->
+            <select name="discount_filter">
+                <option value="">Все диапазоны</option>
+                <option value="0-12.99" {% if discount_filter == '0-12.99' %}selected{% endif %}>0 – 12.99%</option>
+                <option value="13-16.99" {% if discount_filter == '13-16.99' %}selected{% endif %}>13 – 16.99%</option>
+                <option value="17+" {% if discount_filter == '17+' %}selected{% endif %}>17% и более</option>
+            </select>
+
+            <button type="submit" class="btn">Применить</button>
+        </form>
+
+        <!-- Сортировка -->
+        <div style="display:flex; gap:6px; align-items:center; margin-left:auto;">
+            <span style="font-weight:bold;">Сортировать:</span>
+            <a href="?sort=price_asc" class="btn">Цена ↑</a>
+            <a href="?sort=price_desc" class="btn">Цена ↓</a>
+            <a href="?sort=quantity_asc" class="btn">Кол-во ↑</a>
+            <a href="?sort=quantity_desc" class="btn">Кол-во ↓</a>
+        </div>
+
+        <!-- Кнопки для админа -->
+        {% if user.role == 'admin' %}
+            <a href="{% url 'product_create' %}" class="btn" style="background:#28a745; color:#fff;">+ Добавить товар</a>
+            <a href="{% url 'order_list' %}" class="btn" style="background:#17a2b8; color:#fff;">📦 Заказы</a>
+        {% elif user.role == 'manager' %}
+            <a href="{% url 'order_list' %}" class="btn" style="background:#17a2b8; color:#fff;">📦 Заказы</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- ===== ТАБЛИЦА ТОВАРОВ ===== -->
+    <table>
+        <thead>
+            <tr>
+                <th>Фото</th>
+                <th>Артикул</th>
+                <th>Наименование</th>
+                <th>Категория</th>
+                <th>Поставщик</th>
+                <th>Цена</th>
+                <th>Ед. изм.</th>
+                <th>Кол-во</th>
+                <th>Скидка</th>
+                {% if user.is_authenticated and user.role == 'admin' %}
+                    <th>Действия</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr class="
+                {% if product.discount > 25 %}row-discount{% endif %}
+                {% if product.quantity == 0 %}row-outofstock{% endif %}
+            ">
+                <!-- Фото -->
+                <td>
+                    {% if product.photo %}
+                        <img class="product-image" src="{{ product.photo.url }}" alt="{{ product.name }}">
+                    {% else %}
+                        <img class="product-image" src="{% static 'app/images/picture.png' %}" alt="Нет фото">
+                    {% endif %}
+                </td>
+                <td>{{ product.articul }}</td>
+                <td>{{ product.name }}</td>
+                <td>{{ product.category }}</td>
+                <td>{{ product.provider }}</td>
+                <!-- Цена -->
+                <td>
+                    {% if product.discount > 0 %}
+                        <span class="old-price">{{ product.price }} ₽</span>
+                        <span class="new-price">{{ product.final_price|floatformat:2 }} ₽</span>
+                    {% else %}
+                        {{ product.price }} ₽
+                    {% endif %}
+                </td>
+                <td>{{ product.metric }}</td>
+                <td>{{ product.quantity }}</td>
+                <td>{{ product.discount }}%</td>
+                <!-- Действия (только админ) -->
+                {% if user.is_authenticated and user.role == 'admin' %}
+                    <td class="actions">
+                        <a href="{% url 'product_edit' product.id %}" title="Редактировать">✏️</a>
+                        <a href="{% url 'product_delete' product.id %}" onclick="return confirm('Удалить товар?')" title="Удалить">🗑️</a>
+                    </td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="{% if user.role == 'admin' %}10{% else %}9{% endif %}" style="text-align:center;">
+                    Товары не найдены
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+</body>
+</html>
